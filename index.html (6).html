@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Biopsychology Learning Platform</title>
+<link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Mono:wght@400;500&family=Sora:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0a0c10; --bg2: #0f1218; --bg3: #151820;
+    --surface: #1a1f2a; --surface2: #1f2535;
+    --border: rgba(120,140,200,0.12); --border2: rgba(120,140,200,0.22);
+    --accent: #4f8ef7; --accent2: #7eb8ff; --gold: #e8c97a;
+    --text: #dde4f0; --text2: #8a95b0; --text3: #5a6480;
+    --green: #5ecb8a; --purple: #a78bfa; --coral: #f08070; --teal: #4dd9ac;
+    --font-display: 'Crimson Pro', Georgia, serif;
+    --font-body: 'Sora', sans-serif;
+    --font-mono: 'DM Mono', monospace;
+  }
+  html, body { height: 100%; background: var(--bg); color: var(--text); font-family: var(--font-body); }
+  #app { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+
+  /* HEADER */
+  .header { background: var(--bg); border-bottom: 0.5px solid var(--border); padding: 14px 20px 10px; flex-shrink: 0; z-index: 100; }
+  .header-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .logo { display: flex; align-items: center; gap: 10px; }
+  .logo-icon { width: 32px; height: 32px; background: linear-gradient(135deg,#4f8ef7,#a78bfa); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 16px; }
+  .logo-text { font-family: var(--font-display); font-size: 22px; font-weight: 400; color: var(--text); letter-spacing: 0.02em; }
+  .logo-text span { color: var(--accent); font-style: italic; }
+  .mode-pills { display: flex; gap: 6px; }
+  .mode-pill { padding: 5px 14px; border-radius: 20px; border: 0.5px solid var(--border2); background: transparent; color: var(--text2); font-size: 12px; font-family: var(--font-body); cursor: pointer; transition: all 0.2s; }
+  .mode-pill.active, .mode-pill:hover { background: var(--surface2); border-color: var(--accent); color: var(--accent2); }
+  .topic-scroll { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+  .topic-scroll::-webkit-scrollbar { display: none; }
+  .topic-chip { padding: 4px 10px; border-radius: 4px; background: var(--surface); border: 0.5px solid var(--border); color: var(--text2); font-size: 11px; white-space: nowrap; cursor: pointer; transition: all 0.15s; flex-shrink: 0; font-family: var(--font-body); }
+  .topic-chip:hover, .topic-chip.active { background: var(--surface2); border-color: var(--accent); color: var(--accent2); }
+
+  /* API KEY BAR */
+  .api-bar { background: #07090d; border-bottom: 0.5px solid var(--border); padding: 8px 20px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; flex-shrink: 0; }
+  .api-bar-label { font-size: 11px; color: var(--text3); font-family: var(--font-mono); white-space: nowrap; }
+  .api-key-input { flex: 1; min-width: 200px; max-width: 380px; background: var(--surface); border: 0.5px solid var(--border2); border-radius: 4px; padding: 5px 10px; color: var(--text); font-size: 12px; font-family: var(--font-mono); outline: none; transition: border-color 0.2s; }
+  .api-key-input:focus { border-color: var(--accent); }
+  .api-key-input::placeholder { color: var(--text3); }
+  .api-save-btn { padding: 5px 12px; background: var(--accent); color: white; border: none; border-radius: 4px; font-size: 11px; font-family: var(--font-body); cursor: pointer; white-space: nowrap; }
+  .api-save-btn:hover { opacity: 0.85; }
+  .api-status { font-size: 11px; font-family: var(--font-mono); }
+  .api-status.ok { color: var(--green); }
+  .api-status.missing { color: var(--coral); }
+  .api-hint { font-size: 11px; color: var(--text3); }
+  .api-hint a { color: var(--accent2); text-decoration: none; }
+  .api-hint a:hover { text-decoration: underline; }
+
+  /* LAYOUT */
+  .main { display: flex; flex: 1; overflow: hidden; }
+  .sidebar { width: 240px; border-right: 0.5px solid var(--border); background: var(--bg2); overflow-y: auto; flex-shrink: 0; }
+  .sidebar-section { padding: 10px 0; border-bottom: 0.5px solid var(--border); }
+  .sidebar-label { font-size: 10px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.12em; color: var(--text3); padding: 0 16px; margin-bottom: 6px; }
+  .sidebar-item { display: flex; align-items: center; gap: 8px; padding: 7px 16px; cursor: pointer; transition: background 0.15s; border-left: 2px solid transparent; }
+  .sidebar-item:hover { background: var(--surface); }
+  .sidebar-item.active { background: var(--surface); border-left-color: var(--accent); }
+  .sidebar-item-num { font-size: 10px; color: var(--text3); font-family: var(--font-mono); min-width: 20px; }
+  .sidebar-item-text { font-size: 12px; color: var(--text2); line-height: 1.3; }
+  .sidebar-item.active .sidebar-item-text { color: var(--text); }
+
+  .content-area { flex: 1; display: flex; flex-direction: column; overflow: hidden; background: var(--bg); }
+  .content-header { padding: 16px 24px 14px; border-bottom: 0.5px solid var(--border); background: var(--bg2); flex-shrink: 0; }
+  .content-title { font-family: var(--font-display); font-size: 24px; font-weight: 300; color: var(--text); margin-bottom: 6px; letter-spacing: -0.01em; }
+  .content-meta { display: flex; align-items: center; gap: 12px; }
+  .content-badge { font-size: 10px; padding: 2px 8px; border-radius: 3px; font-family: var(--font-mono); background: var(--surface2); color: var(--accent2); border: 0.5px solid var(--border2); }
+  .content-source { font-size: 11px; color: var(--text3); font-style: italic; font-family: var(--font-display); }
+
+  .mode-panel { display: none; flex: 1; flex-direction: column; overflow: hidden; }
+  .mode-panel.active { display: flex; }
+
+  /* LEARN */
+  .explain-body { flex: 1; overflow-y: auto; padding: 24px; }
+  .explain-placeholder { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; min-height: 300px; gap: 14px; text-align: center; }
+  .placeholder-icon { font-size: 36px; opacity: 0.4; }
+  .placeholder-text { font-family: var(--font-display); font-size: 18px; color: var(--text2); font-style: italic; }
+  .placeholder-sub { font-size: 13px; color: var(--text3); max-width: 320px; line-height: 1.6; }
+  .quick-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 6px; }
+  .quick-btn { padding: 6px 14px; border: 0.5px solid var(--border2); border-radius: 4px; background: var(--surface); color: var(--text2); font-size: 12px; cursor: pointer; font-family: var(--font-body); transition: all 0.15s; }
+  .quick-btn:hover { background: var(--surface2); border-color: var(--accent); color: var(--accent2); }
+
+  .ai-response { background: var(--bg2); border: 0.5px solid var(--border); border-radius: 8px; padding: 18px 22px; margin-bottom: 16px; }
+  .ai-response-header { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 0.5px solid var(--border); }
+  .ai-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
+  .ai-label { font-size: 10px; font-family: var(--font-mono); color: var(--text3); letter-spacing: 0.08em; text-transform: uppercase; }
+  .ai-text { font-size: 14px; line-height: 1.8; color: var(--text); }
+  .ai-text p { margin-bottom: 12px; }
+  .ai-text p:last-child { margin-bottom: 0; }
+  .ai-text strong { color: var(--accent2); font-weight: 500; }
+  .ai-text em { color: var(--gold); font-style: italic; font-family: var(--font-display); font-size: 15px; }
+
+  .section-card { background: var(--surface); border: 0.5px solid var(--border); border-radius: 6px; padding: 14px 16px; margin-bottom: 10px; }
+  .section-card-title { font-size: 11px; font-weight: 500; color: var(--accent2); font-family: var(--font-mono); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px; }
+  .section-card-text { font-size: 13px; line-height: 1.7; color: var(--text2); }
+
+  .loading-dots { display: flex; align-items: center; gap: 10px; color: var(--text3); font-size: 13px; font-family: var(--font-display); font-style: italic; }
+  .dot-pulse { display: flex; gap: 4px; }
+  .dot-pulse span { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); animation: pulse 1.2s infinite; }
+  .dot-pulse span:nth-child(2) { animation-delay: 0.2s; }
+  .dot-pulse span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes pulse { 0%,80%,100%{opacity:0.2;transform:scale(0.8)} 40%{opacity:1;transform:scale(1)} }
+
+  .input-row { display: flex; gap: 8px; padding: 12px 20px; border-top: 0.5px solid var(--border); background: var(--bg2); flex-shrink: 0; }
+  .ask-input { flex: 1; background: var(--surface); border: 0.5px solid var(--border2); border-radius: 6px; padding: 9px 14px; color: var(--text); font-size: 13px; font-family: var(--font-body); outline: none; transition: border-color 0.2s; }
+  .ask-input:focus { border-color: var(--accent); }
+  .ask-input::placeholder { color: var(--text3); }
+  .ask-btn { padding: 9px 18px; background: var(--accent); color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 13px; font-family: var(--font-body); font-weight: 500; transition: opacity 0.15s; white-space: nowrap; }
+  .ask-btn:hover { opacity: 0.85; }
+  .ask-btn:disabled { opacity: 0.4; cursor: default; }
+
+  /* QUIZ */
+  .quiz-body { flex: 1; overflow-y: auto; padding: 24px; }
+  .quiz-card { background: var(--bg2); border: 0.5px solid var(--border); border-radius: 8px; padding: 24px; margin-bottom: 16px; }
+  .quiz-q { font-family: var(--font-display); font-size: 18px; font-weight: 400; color: var(--text); line-height: 1.5; margin-bottom: 20px; }
+  .quiz-options { display: flex; flex-direction: column; gap: 8px; }
+  .quiz-option { padding: 11px 16px; border: 0.5px solid var(--border2); border-radius: 6px; background: var(--surface); color: var(--text2); font-size: 13px; cursor: pointer; text-align: left; font-family: var(--font-body); transition: all 0.15s; line-height: 1.5; }
+  .quiz-option:hover:not(:disabled) { background: var(--surface2); border-color: var(--accent); color: var(--text); }
+  .quiz-option.correct { background: rgba(94,203,138,0.1); border-color: var(--green); color: var(--green); }
+  .quiz-option.wrong { background: rgba(240,128,112,0.1); border-color: var(--coral); color: var(--coral); }
+  .quiz-feedback { margin-top: 16px; padding: 14px; border-radius: 6px; font-size: 13px; line-height: 1.6; }
+  .correct-fb { background: rgba(94,203,138,0.08); border: 0.5px solid var(--green); color: var(--text); }
+  .wrong-fb { background: rgba(240,128,112,0.08); border: 0.5px solid var(--coral); color: var(--text); }
+  .quiz-controls { display: flex; gap: 8px; padding: 12px 24px; border-top: 0.5px solid var(--border); background: var(--bg2); align-items: center; justify-content: space-between; flex-shrink: 0; }
+  .score-tag { font-size: 12px; font-family: var(--font-mono); color: var(--text3); }
+  .score-tag span { color: var(--gold); }
+
+  .ctrl-btn { padding: 8px 16px; border: 0.5px solid var(--border2); border-radius: 6px; background: var(--surface); color: var(--text2); font-size: 12px; cursor: pointer; font-family: var(--font-body); transition: all 0.15s; }
+  .ctrl-btn:hover { background: var(--surface2); border-color: var(--accent); color: var(--accent2); }
+  .ctrl-btn.primary { background: var(--accent); color: white; border-color: var(--accent); }
+  .ctrl-btn.primary:hover { opacity: 0.85; }
+  .ctrl-btn:disabled { opacity: 0.3; cursor: default; }
+
+  /* NOTES */
+  .notes-body { flex: 1; padding: 20px 24px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+  .notes-btn-row { display: flex; gap: 8px; padding: 12px 24px; border-bottom: 0.5px solid var(--border); background: var(--bg2); flex-shrink: 0; }
+
+  /* FLASHCARDS */
+  .flashcard-area { flex: 1; display: flex; align-items: center; justify-content: center; padding: 24px; flex-direction: column; gap: 20px; overflow-y: auto; }
+  .flashcard { width: 100%; max-width: 500px; min-height: 200px; background: var(--bg2); border: 0.5px solid var(--border2); border-radius: 10px; padding: 32px; display: flex; align-items: center; justify-content: center; text-align: center; cursor: pointer; transition: all 0.2s; position: relative; }
+  .flashcard:hover { border-color: var(--accent); }
+  .flashcard-side { font-size: 10px; position: absolute; top: 14px; left: 16px; font-family: var(--font-mono); color: var(--text3); text-transform: uppercase; letter-spacing: 0.1em; }
+  .flashcard-text { font-family: var(--font-display); font-size: 20px; font-weight: 300; color: var(--text); line-height: 1.5; }
+  .fc-hint { font-size: 11px; color: var(--text3); font-family: var(--font-mono); }
+  .fc-controls { display: flex; gap: 10px; }
+  .progress-bar-wrap { height: 3px; background: var(--surface); border-radius: 2px; width: 100%; max-width: 500px; overflow: hidden; }
+  .progress-bar-fill { height: 100%; background: var(--accent); border-radius: 2px; transition: width 0.3s; }
+
+  /* ERROR BANNER */
+  .error-banner { background: rgba(240,128,112,0.1); border: 0.5px solid var(--coral); border-radius: 6px; padding: 12px 16px; font-size: 13px; color: var(--coral); line-height: 1.6; }
+  .error-banner strong { display: block; margin-bottom: 4px; }
+
+  @media (max-width: 600px) { .sidebar { display: none; } .mode-pill { font-size: 10px; padding: 4px 10px; } }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="header-top">
+      <div class="logo">
+        <div class="logo-icon">🧠</div>
+        <div class="logo-text">Bio<span>psych</span>ology</div>
+      </div>
+      <div class="mode-pills">
+        <button class="mode-pill active" onclick="setMode('learn',this)">Learn</button>
+        <button class="mode-pill" onclick="setMode('quiz',this)">Quiz</button>
+        <button class="mode-pill" onclick="setMode('flashcards',this)">Flashcards</button>
+        <button class="mode-pill" onclick="setMode('notes',this)">Notes</button>
+      </div>
+    </div>
+    <div class="topic-scroll" id="topicScroll"></div>
+  </div>
+
+  <!-- API KEY BAR -->
+  <div class="api-bar">
+    <span class="api-bar-label">🔑 Anthropic API Key:</span>
+    <input type="password" class="api-key-input" id="apiKeyInput" placeholder="sk-ant-api03-..." oninput="updateApiStatus()"/>
+    <button class="api-save-btn" onclick="saveKey()">Save key</button>
+    <span class="api-status missing" id="apiStatus">⚠ No key set</span>
+    <span class="api-hint">Get your key at <a href="https://console.anthropic.com/settings/keys" target="_blank">console.anthropic.com</a></span>
+  </div>
+
+  <div class="main">
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+      <div class="sidebar-section">
+        <div class="sidebar-label">Topics</div>
+        <div id="sidebarItems"></div>
+      </div>
+    </div>
+
+    <div class="content-area">
+      <div class="content-header">
+        <div class="content-title" id="contentTitle">Select a topic to begin</div>
+        <div class="content-meta">
+          <span class="content-badge" id="contentBadge">BIOPSYCHOLOGY</span>
+          <span class="content-source">Pinel, Kalat &amp; Guyton</span>
+        </div>
+      </div>
+
+      <!-- LEARN PANEL -->
+      <div class="mode-panel active" id="learnPanel">
+        <div class="explain-body" id="learnBody">
+          <div class="explain-placeholder">
+            <div class="placeholder-icon">🔬</div>
+            <div class="placeholder-text">Choose a topic from the sidebar</div>
+            <div class="placeholder-sub">Enter your Anthropic API key above, then select any topic. Content is drawn from Pinel, Kalat &amp; Guyton.</div>
+            <div class="quick-actions">
+              <button class="quick-btn" onclick="loadTopic(0)">Roots of biopsychology</button>
+              <button class="quick-btn" onclick="loadTopic(2)">Neural communication</button>
+              <button class="quick-btn" onclick="loadTopic(4)">Brain lobes</button>
+              <button class="quick-btn" onclick="loadTopic(6)">Vision</button>
+            </div>
+          </div>
+        </div>
+        <div class="input-row">
+          <input type="text" class="ask-input" id="askInput" placeholder="Ask a follow-up about this topic..." onkeydown="if(event.key==='Enter')askQuestion()"/>
+          <button class="ask-btn" id="askBtn" onclick="askQuestion()">Ask ↗</button>
+        </div>
+      </div>
+
+      <!-- QUIZ PANEL -->
+      <div class="mode-panel" id="quizPanel">
+        <div class="quiz-body" id="quizBody">
+          <div class="explain-placeholder">
+            <div class="placeholder-icon">❓</div>
+            <div class="placeholder-text">Ready to test your knowledge?</div>
+            <div class="placeholder-sub">Select a topic, then click "Generate quiz".</div>
+          </div>
+        </div>
+        <div class="quiz-controls">
+          <div class="score-tag">Score: <span id="scoreDisplay">0 / 0</span></div>
+          <div style="display:flex;gap:8px;">
+            <button class="ctrl-btn" onclick="startQuiz()">Generate quiz</button>
+            <button class="ctrl-btn primary" onclick="nextQuestion()" id="nextQBtn" disabled>Next question</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- FLASHCARDS PANEL -->
+      <div class="mode-panel" id="flashcardsPanel">
+        <div class="flashcard-area">
+          <div class="progress-bar-wrap"><div class="progress-bar-fill" id="fcProgress" style="width:0%"></div></div>
+          <div class="flashcard" onclick="flipCard()" id="flashcard">
+            <div class="flashcard-side" id="fcSide">FRONT</div>
+            <div class="flashcard-text" id="fcText">Select a topic and click "Generate cards"</div>
+          </div>
+          <div class="fc-hint" id="fcHint">Click card to reveal answer</div>
+          <div class="fc-controls">
+            <button class="ctrl-btn" onclick="prevCard()">← Prev</button>
+            <button class="ctrl-btn primary" onclick="startFlashcards()">Generate cards</button>
+            <button class="ctrl-btn" onclick="nextCard()">Next →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- NOTES PANEL -->
+      <div class="mode-panel" id="notesPanel">
+        <div class="notes-btn-row">
+          <button class="ctrl-btn primary" onclick="generateNotes()">Generate summary notes</button>
+          <button class="ctrl-btn" onclick="clearNotes()">Clear</button>
+        </div>
+        <div class="notes-body" id="notesBody">
+          <div class="explain-placeholder">
+            <div class="placeholder-icon">📋</div>
+            <div class="placeholder-text">Your study notes appear here</div>
+            <div class="placeholder-sub">Select a topic and click "Generate summary notes".</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+const TOPICS = [
+  { title: "Roots of Physiological Psychology", badge: "HISTORY" },
+  { title: "Methods of Physiological Psychology", badge: "METHODS" },
+  { title: "Neural Communication", badge: "NEURONS" },
+  { title: "Human Nervous System: Structure & Function", badge: "CNS/PNS" },
+  { title: "The Brain: Structure & Functions of Lobes", badge: "BRAIN LOBES" },
+  { title: "Receptors, Effectors & Adjustment Mechanisms", badge: "RECEPTORS" },
+  { title: "Sensory Processing: Vision", badge: "VISION" },
+  { title: "Sensory Processing: Audition", badge: "AUDITION" },
+  { title: "Sensory Processing: Gustation & Olfaction", badge: "CHEMOSENSES" },
+  { title: "Sensory Processing: Somatosenses", badge: "SOMA" },
+  { title: "Vestibular & Kinesthetic Systems", badge: "BALANCE" },
+  { title: "The Endocrine System", badge: "ENDOCRINE" },
+  { title: "Genetics & Behavior", badge: "GENETICS" },
+  { title: "Physiology of Motivation: Hunger, Thirst & Sex", badge: "MOTIVATION" },
+  { title: "Physiology of Emotion & Stress", badge: "EMOTION" },
+  { title: "Physiology of Learning & Memory", badge: "MEMORY" },
+  { title: "Sleep & Waking", badge: "SLEEP" },
+  { title: "Neuropsychological Assessment", badge: "ASSESSMENT" }
+];
+
+let currentTopicIdx = -1;
+let currentMode = 'learn';
+let quizQuestions = [], currentQuestionIdx = 0, quizScore = 0;
+let flashcards = [], currentCardIdx = 0, cardFlipped = false;
+let isLoading = false;
+
+/* ---- API KEY ---- */
+function getKey() { return localStorage.getItem('bp_api_key') || ''; }
+
+function saveKey() {
+  const val = document.getElementById('apiKeyInput').value.trim();
+  if (!val) { alert('Please paste your API key first.'); return; }
+  localStorage.setItem('bp_api_key', val);
+  updateApiStatus();
+  alert('API key saved! You can now select a topic.');
+}
+
+function updateApiStatus() {
+  const key = document.getElementById('apiKeyInput').value.trim() || getKey();
+  const el = document.getElementById('apiStatus');
+  if (key.startsWith('sk-')) {
+    el.textContent = '✓ Key ready';
+    el.className = 'api-status ok';
+  } else {
+    el.textContent = '⚠ No key set';
+    el.className = 'api-status missing';
+  }
+}
+
+/* ---- INIT ---- */
+function init() {
+  const saved = getKey();
+  if (saved) { document.getElementById('apiKeyInput').value = saved; }
+  updateApiStatus();
+
+  const scroll = document.getElementById('topicScroll');
+  const sidebar = document.getElementById('sidebarItems');
+  TOPICS.forEach((t, i) => {
+    const chip = document.createElement('div');
+    chip.className = 'topic-chip';
+    chip.textContent = t.badge;
+    chip.id = 'chip-' + i;
+    chip.onclick = () => loadTopic(i);
+    scroll.appendChild(chip);
+
+    const item = document.createElement('div');
+    item.className = 'sidebar-item';
+    item.id = 'si-' + i;
+    item.onclick = () => loadTopic(i);
+    item.innerHTML = `<span class="sidebar-item-num">${String(i+1).padStart(2,'0')}</span><span class="sidebar-item-text">${t.title}</span>`;
+    sidebar.appendChild(item);
+  });
+}
+
+function setMode(mode, btn) {
+  currentMode = mode;
+  document.querySelectorAll('.mode-pill').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.mode-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById(mode + 'Panel').classList.add('active');
+}
+
+async function loadTopic(idx) {
+  currentTopicIdx = idx;
+  const topic = TOPICS[idx];
+  document.getElementById('contentTitle').textContent = topic.title;
+  document.getElementById('contentBadge').textContent = topic.badge;
+  document.querySelectorAll('.sidebar-item').forEach(el => el.classList.remove('active'));
+  document.getElementById('si-' + idx).classList.add('active');
+  document.querySelectorAll('.topic-chip').forEach((el, i) => el.classList.toggle('active', i === idx));
+
+  if (currentMode === 'learn') await fetchExplanation(topic);
+  else if (currentMode === 'quiz') await fetchQuiz(topic);
+  else if (currentMode === 'flashcards') await fetchFlashcards(topic);
+  else if (currentMode === 'notes') await fetchNotes(topic);
+}
+
+/* ---- API CALL ---- */
+function loadingHTML(label) {
+  return `<div class="ai-response"><div class="ai-response-header"><div class="ai-dot"></div><div class="ai-label">${label}</div></div><div class="loading-dots"><div class="dot-pulse"><span></span><span></span><span></span></div><span>Drawing from Pinel, Kalat &amp; Guyton…</span></div></div>`;
+}
+
+function errorHTML(msg) {
+  return `<div class="error-banner"><strong>Error</strong>${msg}</div>`;
+}
+
+async function callClaude(prompt) {
+  const key = getKey();
+  if (!key || !key.startsWith('sk-')) {
+    throw new Error('No API key set. Please enter your Anthropic API key in the bar at the top of the page.');
+  }
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': key,
+      'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-access': 'true'
+    },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-20250514',
+      max_tokens: 1200,
+      system: `You are an expert biopsychology tutor drawing from three major textbooks: Pinel & Barnes "Biopsychology" (2021), Kalat "Biological Psychology" (2018), and Guyton & Hall "Textbook of Medical Physiology" (2005). Provide clear, academically rigorous, and engaging explanations. Use specific concepts, terminology and examples from these texts. Format responses with HTML: use <strong> for key terms, <em> for important concepts, and wrap distinct concept blocks in <div class='section-card'><div class='section-card-title'>TITLE</div><div class='section-card-text'>content</div></div>. Keep explanations comprehensive yet accessible.`,
+      messages: [{ role: 'user', content: prompt }]
+    })
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error?.message || `HTTP ${res.status} — check your API key.`);
+  }
+  const data = await res.json();
+  return data.content.map(b => b.text || '').join('');
+}
+
+/* ---- LEARN ---- */
+async function fetchExplanation(topic) {
+  const body = document.getElementById('learnBody');
+  body.innerHTML = loadingHTML('Loading explanation');
+  try {
+    const text = await callClaude(`Explain the topic "${topic.title}" in biopsychology comprehensively. Cover: 1) Core concepts and definitions, 2) Key structures/mechanisms involved, 3) Important research findings, 4) Clinical/behavioral relevance. Reference specific details from Pinel, Kalat, and Guyton where appropriate. Make it engaging and thorough for undergraduate study.`);
+    body.innerHTML = `<div class="ai-response"><div class="ai-response-header"><div class="ai-dot"></div><div class="ai-label">Explanation — ${topic.title}</div></div><div class="ai-text">${text}</div></div>`;
+  } catch(e) {
+    body.innerHTML = errorHTML(e.message);
+  }
+}
+
+async function askQuestion() {
+  const input = document.getElementById('askInput');
+  const q = input.value.trim();
+  if (!q || isLoading) return;
+  if (currentTopicIdx < 0) { alert('Please select a topic first.'); return; }
+  isLoading = true;
+  input.disabled = true;
+  document.getElementById('askBtn').disabled = true;
+  const topic = TOPICS[currentTopicIdx];
+  const body = document.getElementById('learnBody');
+  body.innerHTML += `<div class="ai-response"><div class="ai-response-header"><div class="ai-dot" style="background:var(--gold)"></div><div class="ai-label">Your question</div></div><div class="ai-text"><p>${q}</p></div></div><div id="answerBlock">${loadingHTML('Answering')}</div>`;
+  body.scrollTop = body.scrollHeight;
+  try {
+    const ans = await callClaude(`In the context of biopsychology topic "${topic.title}", answer this question: "${q}". Be specific and reference textbook concepts from Pinel, Kalat, or Guyton.`);
+    document.getElementById('answerBlock').innerHTML = `<div class="ai-response"><div class="ai-response-header"><div class="ai-dot"></div><div class="ai-label">Answer</div></div><div class="ai-text">${ans}</div></div>`;
+  } catch(e) {
+    document.getElementById('answerBlock').innerHTML = errorHTML(e.message);
+  }
+  input.value = '';
+  input.disabled = false;
+  document.getElementById('askBtn').disabled = false;
+  isLoading = false;
+  body.scrollTop = body.scrollHeight;
+}
+
+/* ---- QUIZ ---- */
+async function fetchQuiz(topic) {
+  const body = document.getElementById('quizBody');
+  body.innerHTML = loadingHTML('Generating quiz questions');
+  quizQuestions = []; currentQuestionIdx = 0; quizScore = 0;
+  document.getElementById('scoreDisplay').textContent = '0 / 0';
+  document.getElementById('nextQBtn').disabled = true;
+  try {
+    const raw = await callClaude(`Generate 5 multiple-choice questions about "${topic.title}" for a biopsychology course. Return ONLY a valid JSON array, no markdown, no backticks, no explanation. Format exactly: [{"q":"question text","options":["option A","option B","option C","option D"],"correct":0,"explanation":"brief explanation"}]. The correct field is the 0-based index of the correct option. Make questions test deep understanding, not just recall.`);
+    const clean = raw.replace(/```json|```/g,'').trim();
+    quizQuestions = JSON.parse(clean);
+    renderQuestion();
+  } catch(e) {
+    body.innerHTML = errorHTML(e.message);
+  }
+}
+
+function startQuiz() {
+  if (currentTopicIdx < 0) { alert('Please select a topic first.'); return; }
+  fetchQuiz(TOPICS[currentTopicIdx]);
+}
+
+function renderQuestion() {
+  if (!quizQuestions.length) return;
+  const q = quizQuestions[currentQuestionIdx];
+  const body = document.getElementById('quizBody');
+  const opts = q.options.map((o, i) => `<button class="quiz-option" id="opt-${i}" onclick="selectAnswer(${i})">${String.fromCharCode(65+i)}. ${o}</button>`).join('');
+  body.innerHTML = `<div class="quiz-card"><div style="font-size:11px;font-family:var(--font-mono);color:var(--text3);margin-bottom:12px;">Question ${currentQuestionIdx+1} of ${quizQuestions.length}</div><div class="quiz-q">${q.q}</div><div class="quiz-options">${opts}</div><div id="quizFeedback"></div></div>`;
+  document.getElementById('nextQBtn').disabled = true;
+}
+
+function selectAnswer(idx) {
+  const q = quizQuestions[currentQuestionIdx];
+  document.querySelectorAll('.quiz-option').forEach(el => { el.disabled = true; });
+  const fb = document.getElementById('quizFeedback');
+  if (idx === q.correct) {
+    document.getElementById('opt-'+idx).classList.add('correct');
+    quizScore++;
+    fb.innerHTML = `<div class="quiz-feedback correct-fb">✓ Correct! ${q.explanation}</div>`;
+  } else {
+    document.getElementById('opt-'+idx).classList.add('wrong');
+    document.getElementById('opt-'+q.correct).classList.add('correct');
+    fb.innerHTML = `<div class="quiz-feedback wrong-fb">✗ Incorrect. The correct answer is ${String.fromCharCode(65+q.correct)}. ${q.explanation}</div>`;
+  }
+  document.getElementById('scoreDisplay').textContent = `${quizScore} / ${currentQuestionIdx+1}`;
+  document.getElementById('nextQBtn').disabled = false;
+}
+
+function nextQuestion() {
+  currentQuestionIdx++;
+  if (currentQuestionIdx >= quizQuestions.length) {
+    const pct = Math.round((quizScore/quizQuestions.length)*100);
+    const grade = pct >= 80 ? '🟢 Excellent' : pct >= 60 ? '🟡 Good' : '🔴 Needs more review';
+    document.getElementById('quizBody').innerHTML = `<div class="quiz-card" style="text-align:center;"><div class="quiz-q">Quiz Complete!</div><div style="padding:24px 0;"><div style="font-size:44px;font-family:var(--font-display);color:var(--gold);">${quizScore}/${quizQuestions.length}</div><div style="font-size:14px;color:var(--text2);margin-top:8px;">${grade} — ${pct}%</div></div><button class="ctrl-btn primary" onclick="startQuiz()" style="margin:0 auto;display:block;">Retry quiz</button></div>`;
+    document.getElementById('nextQBtn').disabled = true;
+    return;
+  }
+  renderQuestion();
+}
+
+/* ---- FLASHCARDS ---- */
+async function fetchFlashcards(topic) {
+  document.getElementById('fcText').textContent = 'Generating flashcards…';
+  document.getElementById('fcProgress').style.width = '0%';
+  flashcards = []; currentCardIdx = 0; cardFlipped = false;
+  try {
+    const raw = await callClaude(`Create 8 flashcards for "${topic.title}" in biopsychology. Return ONLY a valid JSON array, no markdown, no backticks. Format exactly: [{"front":"term or question","back":"definition or answer in 2-3 sentences"}]. Cover key terms, structures, processes, and concepts from Pinel, Kalat, and Guyton.`);
+    const clean = raw.replace(/```json|```/g,'').trim();
+    flashcards = JSON.parse(clean);
+    renderCard();
+  } catch(e) {
+    document.getElementById('fcText').textContent = 'Error: ' + e.message;
+  }
+}
+
+function startFlashcards() {
+  if (currentTopicIdx < 0) { alert('Please select a topic first.'); return; }
+  fetchFlashcards(TOPICS[currentTopicIdx]);
+}
+
+function renderCard() {
+  if (!flashcards.length) return;
+  cardFlipped = false;
+  document.getElementById('fcSide').textContent = 'FRONT';
+  document.getElementById('fcText').textContent = flashcards[currentCardIdx].front;
+  document.getElementById('fcHint').textContent = 'Click card to reveal answer';
+  document.getElementById('fcProgress').style.width = ((currentCardIdx+1)/flashcards.length*100) + '%';
+}
+
+function flipCard() {
+  if (!flashcards.length) return;
+  cardFlipped = !cardFlipped;
+  document.getElementById('fcSide').textContent = cardFlipped ? 'BACK' : 'FRONT';
+  document.getElementById('fcText').textContent = cardFlipped ? flashcards[currentCardIdx].back : flashcards[currentCardIdx].front;
+  document.getElementById('fcHint').textContent = cardFlipped ? 'Click to see front' : 'Click card to reveal answer';
+}
+
+function nextCard() { if (flashcards.length && currentCardIdx < flashcards.length-1) { currentCardIdx++; renderCard(); } }
+function prevCard() { if (currentCardIdx > 0) { currentCardIdx--; renderCard(); } }
+
+/* ---- NOTES ---- */
+async function fetchNotes(topic) {
+  const body = document.getElementById('notesBody');
+  body.innerHTML = loadingHTML('Generating notes');
+  try {
+    const text = await callClaude(`Create concise study notes for "${topic.title}" in biopsychology. Format as HTML using section-card divs. Include: key terms with definitions, important brain structures/mechanisms, notable research studies or findings, clinical applications, and exam-relevant points. Specifically reference Pinel, Kalat, and Guyton. Make these ideal for revision.`);
+    body.innerHTML = `<div class="ai-text">${text}</div>`;
+  } catch(e) {
+    body.innerHTML = errorHTML(e.message);
+  }
+}
+
+function generateNotes() {
+  if (currentTopicIdx < 0) { alert('Please select a topic first.'); return; }
+  fetchNotes(TOPICS[currentTopicIdx]);
+}
+
+function clearNotes() {
+  document.getElementById('notesBody').innerHTML = `<div class="explain-placeholder"><div class="placeholder-icon">📋</div><div class="placeholder-text">Notes cleared</div></div>`;
+}
+
+init();
+</script>
+</body>
+</html>
